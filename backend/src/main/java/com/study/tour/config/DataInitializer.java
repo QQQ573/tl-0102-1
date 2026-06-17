@@ -1,20 +1,27 @@
 package com.study.tour.config;
 
+import com.study.tour.entity.CampSchedule;
 import com.study.tour.entity.Product;
+import com.study.tour.enums.CampScheduleStatus;
 import com.study.tour.enums.ProductLevel;
 import com.study.tour.enums.ProductType;
+import com.study.tour.repository.CampScheduleRepository;
 import com.study.tour.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private CampScheduleRepository campScheduleRepository;
 
     @Override
     public void run(String... args) {
@@ -101,5 +108,32 @@ public class DataInitializer implements CommandLineRunner {
                 .status("ACTIVE")
                 .build();
         productRepository.save(packagePremium);
+
+        initCampSchedules();
+    }
+
+    private void initCampSchedules() {
+        if (campScheduleRepository.count() > 0) {
+            return;
+        }
+
+        LocalDate[] campDates = {
+                LocalDate.of(2026, 7, 1),
+                LocalDate.of(2026, 7, 15),
+                LocalDate.of(2026, 7, 29),
+                LocalDate.of(2026, 8, 5),
+                LocalDate.of(2026, 8, 12),
+                LocalDate.of(2026, 8, 19)
+        };
+
+        for (LocalDate date : campDates) {
+            CampSchedule schedule = CampSchedule.builder()
+                    .campDate(date)
+                    .totalQuota(120)
+                    .usedQuota(0)
+                    .status(CampScheduleStatus.OPEN)
+                    .build();
+            campScheduleRepository.save(schedule);
+        }
     }
 }

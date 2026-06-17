@@ -43,6 +43,12 @@ export const studentApi = {
   getStudentPublicInfo: (id) => api.get(`/students/${id}/public`),
 }
 
+export const campScheduleApi = {
+  getAllSchedules: () => api.get('/camp-schedules'),
+  getAvailableSchedules: () => api.get('/camp-schedules/available'),
+  getScheduleByDate: (date) => api.get(`/camp-schedules/date/${date}`),
+}
+
 export const pdfApi = {
   getAgreementUrl: (orderId) => `/api/pdf/agreement/${orderId}`,
   getInsuranceUrl: (orderId) => `/api/pdf/insurance/${orderId}`,

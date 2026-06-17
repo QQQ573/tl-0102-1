@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Form, Input, DatePicker, Button, Card, Row, Col, Steps, message, Space, Divider } from 'antd'
-import { UserOutlined, IdcardOutlined, PhoneOutlined, MailOutlined } from '@ant-design/icons'
+import { Form, Input, Button, Card, Row, Col, Steps, message, Space, Divider, Alert } from 'antd'
+import { UserOutlined, IdcardOutlined, PhoneOutlined, MailOutlined, CalendarOutlined } from '@ant-design/icons'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { orderApi } from '../services/api'
+import CampCalendar from '../components/CampCalendar'
 import dayjs from 'dayjs'
 
 const { Step } = Steps
@@ -10,6 +11,8 @@ const { Step } = Steps
 function CheckoutPage({ cartItems, clearCart }) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
+  const [campDate, setCampDate] = useState(null)
+  const [showCalendar, setShowCalendar] = useState(false)
   const navigate = useNavigate()
 
   if (cartItems.length === 0) {
@@ -22,6 +25,10 @@ function CheckoutPage({ cartItems, clearCart }) {
   )
 
   const handleSubmit = async (values) => {
+    if (!campDate) {
+      message.warning('请选择开营日期')
+      return
+    }
     setLoading(true)
     try {
       const orderData = {
@@ -36,7 +43,7 @@ function CheckoutPage({ cartItems, clearCart }) {
         guardianName: values.guardianName,
         guardianIdCard: values.guardianIdCard,
         guardianPhone: values.guardianPhone,
-        campStartDate: values.campStartDate.format('YYYY-MM-DD'),
+        campStartDate: campDate.format('YYYY-MM-DD'),
       }
 
       const order = await orderApi.createOrder(orderData)
@@ -71,9 +78,6 @@ function CheckoutPage({ cartItems, clearCart }) {
               form={form}
               layout="vertical"
               onFinish={handleSubmit}
-              initialValues={{
-                campStartDate: dayjs().add(15, 'day'),
-              }}
             >
               <Divider orientation="left">学员信息</Divider>
               <Row gutter={16}>
@@ -158,15 +162,66 @@ function CheckoutPage({ cartItems, clearCart }) {
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item
-                    name="campStartDate"
-                    label="开营日期"
-                    rules={[{ required: true, message: '请选择开营日期' }]}
-                  >
-                    <DatePicker style={{ width: '100%' }} disabledDate={(d) => d && d.isBefore(dayjs())} />
-                  </Form.Item>
+                  <div className="form-item">
+                    <label className="ant-form-item-required" style={{ display: 'block', marginBottom: '8px' }}>
+                      开营日期
+                    </label>
+                    <div
+                      style={{
+                        padding: '12px',
+                        border: '1px solid #d9d9d9',
+                        borderRadius: '6px',
+                        backgroundColor: campDate ? '#f6ffed' : '#fff',
+                        cursor: 'pointer',
+                        minHeight: '40px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                      onClick={() => setShowCalendar(!showCalendar)}
+                    >
+                      {campDate ? (
+                        <span style={{ color: '#52c41a', fontWeight: 'bold' }}>
+                          <CalendarOutlined style={{ marginRight: '8px' }} />
+                          {campDate.format('YYYY年MM月DD日')} 开营
+                        </span>
+                      ) : (
+                        <span style={{ color: '#bfbfbf' }}>
+                          <CalendarOutlined style={{ marginRight: '8px' }} />
+                          点击选择开营日期
+                        </span>
+                      )}
+                      <span style={{ color: '#1890ff', fontSize: '12px' }}>
+                        {showCalendar ? '收起日历' : '展开日历'}
+                      </span>
+                    </div>
+                    {!campDate && (
+                      <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px' }}>
+                        请选择开营日期
+                      </div>
+                    )}
+                  </div>
                 </Col>
               </Row>
+
+              {showCalendar && (
+                <div style={{ marginTop: '16px', marginBottom: '16px' }}>
+                  <Alert
+                    message="名额有限，先到先得"
+                    description="绿色=可报名，橙色=余量≤10% 预警，灰色=已满员/已开营。每个日期最多120人。"
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: '12px' }}
+                  />
+                  <CampCalendar
+                    value={campDate}
+                    onChange={(date) => {
+                      setCampDate(date)
+                      setShowCalendar(false)
+                    }}
+                  />
+                </div>
+              )}
 
               <Form.Item style={{ marginTop: '20px' }}>
                 <Button type="primary" htmlType="submit" loading={loading} size="large" block>

@@ -6,6 +6,7 @@ import com.study.tour.dto.OrderItemDTO;
 import com.study.tour.entity.*;
 import com.study.tour.enums.OrderStatus;
 import com.study.tour.repository.*;
+import com.study.tour.service.CampScheduleService;
 import com.study.tour.service.OrderService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,9 +39,14 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     private PaymentRepository paymentRepository;
 
+    @Autowired
+    private CampScheduleService campScheduleService;
+
     @Override
     @Transactional
     public OrderDTO createOrder(CreateOrderRequest request) {
+        campScheduleService.deductQuota(request.getCampStartDate());
+
         Student student = studentRepository.findByIdCard(request.getStudentIdCard())
                 .orElseGet(() -> {
                     Student newStudent = Student.builder()
@@ -136,6 +142,10 @@ public class OrderServiceImpl implements OrderService {
 
         order.setStatus(OrderStatus.CANCELLED.name());
         orderRepository.save(order);
+
+        if (order.getCampStartDate() != null) {
+            campScheduleService.refundQuota(order.getCampStartDate());
+        }
         return true;
     }
 
@@ -164,6 +174,10 @@ public class OrderServiceImpl implements OrderService {
 
         order.setStatus(OrderStatus.REFUNDED.name());
         orderRepository.save(order);
+
+        if (order.getCampStartDate() != null) {
+            campScheduleService.refundQuota(order.getCampStartDate());
+        }
 
         Student student = studentRepository.findById(order.getStudentId()).orElse(null);
         if (student != null) {
