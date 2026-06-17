@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { Form, Input, Button, Card, Row, Col, Steps, message, Space, Divider, Alert } from 'antd'
-import { UserOutlined, IdcardOutlined, PhoneOutlined, MailOutlined, CalendarOutlined } from '@ant-design/icons'
+import { useState, useEffect } from 'react'
+import { Form, Input, Button, Card, Row, Col, Steps, message, Space, Divider, Alert, Tag, Statistic } from 'antd'
+import { UserOutlined, IdcardOutlined, PhoneOutlined, MailOutlined, CalendarOutlined, TeamOutlined, CheckCircleOutlined, WarningOutlined } from '@ant-design/icons'
 import { useNavigate, Navigate } from 'react-router-dom'
-import { orderApi } from '../services/api'
+import { orderApi, campScheduleApi } from '../services/api'
 import CampCalendar from '../components/CampCalendar'
 import dayjs from 'dayjs'
 
@@ -13,7 +13,25 @@ function CheckoutPage({ cartItems, clearCart }) {
   const [loading, setLoading] = useState(false)
   const [campDate, setCampDate] = useState(null)
   const [showCalendar, setShowCalendar] = useState(false)
+  const [selectedSchedule, setSelectedSchedule] = useState(null)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (campDate) {
+      fetchScheduleDetail(campDate.format('YYYY-MM-DD'))
+    } else {
+      setSelectedSchedule(null)
+    }
+  }, [campDate])
+
+  const fetchScheduleDetail = async (date) => {
+    try {
+      const data = await campScheduleApi.getScheduleByDate(date)
+      setSelectedSchedule(data)
+    } catch (e) {
+      console.error('获取排期详情失败:', e)
+    }
+  }
 
   if (cartItems.length === 0) {
     return <Navigate to="/cart" />
@@ -161,38 +179,74 @@ function CheckoutPage({ cartItems, clearCart }) {
                     <Input prefix={<PhoneOutlined />} placeholder="请输入手机号" />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col span={24}>
                   <div className="form-item">
                     <label className="ant-form-item-required" style={{ display: 'block', marginBottom: '8px' }}>
                       开营日期
                     </label>
                     <div
                       style={{
-                        padding: '12px',
-                        border: '1px solid #d9d9d9',
-                        borderRadius: '6px',
-                        backgroundColor: campDate ? '#f6ffed' : '#fff',
+                        padding: '16px',
+                        border: '2px solid',
+                        borderColor: campDate ? '#52c41a' : '#d9d9d9',
+                        borderRadius: '8px',
+                        backgroundColor: campDate ? '#f6ffed' : '#fafafa',
                         cursor: 'pointer',
-                        minHeight: '40px',
+                        minHeight: '60px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        transition: 'all 0.3s',
                       }}
                       onClick={() => setShowCalendar(!showCalendar)}
                     >
-                      {campDate ? (
-                        <span style={{ color: '#52c41a', fontWeight: 'bold' }}>
-                          <CalendarOutlined style={{ marginRight: '8px' }} />
-                          {campDate.format('YYYY年MM月DD日')} 开营
-                        </span>
-                      ) : (
-                        <span style={{ color: '#bfbfbf' }}>
-                          <CalendarOutlined style={{ marginRight: '8px' }} />
-                          点击选择开营日期
-                        </span>
-                      )}
-                      <span style={{ color: '#1890ff', fontSize: '12px' }}>
-                        {showCalendar ? '收起日历' : '展开日历'}
+                      <div style={{ flex: 1 }}>
+                        {campDate ? (
+                          <div>
+                            <div style={{ color: '#52c41a', fontWeight: 'bold', fontSize: '16px', marginBottom: '8px' }}>
+                              <CalendarOutlined style={{ marginRight: '8px' }} />
+                              {campDate.format('YYYY年MM月DD日')} 开营
+                            </div>
+                            {selectedSchedule && (
+                              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <TeamOutlined style={{ color: '#1890ff' }} />
+                                  <span style={{ fontSize: '13px', color: '#666' }}>
+                                    总名额：<span style={{ fontWeight: 'bold', color: '#333' }}>{selectedSchedule.totalQuota}</span>
+                                  </span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <CheckCircleOutlined style={{ color: '#fa8c16' }} />
+                                  <span style={{ fontSize: '13px', color: '#666' }}>
+                                    已报名：<span style={{ fontWeight: 'bold', color: '#333' }}>{selectedSchedule.usedQuota}</span>
+                                  </span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <WarningOutlined style={{ color: selectedSchedule.stockStatus === 'LOW' ? '#fa8c16' : '#52c41a' }} />
+                                  <span style={{ fontSize: '13px', color: '#666' }}>
+                                    剩余：<span style={{ fontWeight: 'bold', color: selectedSchedule.stockStatus === 'LOW' ? '#fa8c16' : '#52c41a' }}>
+                                      {selectedSchedule.remainingQuota}
+                                    </span>
+                                  </span>
+                                </div>
+                                <Tag 
+                                  color={selectedSchedule.stockStatus === 'LOW' ? 'orange' : 'green'}
+                                  style={{ margin: 0 }}
+                                >
+                                  {selectedSchedule.stockStatus === 'LOW' ? '即将满员' : '可报名'}
+                                </Tag>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span style={{ color: '#bfbfbf', fontSize: '15px' }}>
+                            <CalendarOutlined style={{ marginRight: '8px' }} />
+                            点击选择开营日期（每期 120 人）
+                          </span>
+                        )}
+                      </div>
+                      <span style={{ color: '#1890ff', fontSize: '13px', marginLeft: '12px', whiteSpace: 'nowrap' }}>
+                        {showCalendar ? '收起日历 ▲' : '展开日历 ▼'}
                       </span>
                     </div>
                     {!campDate && (
